@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="같이가멍">
 <meta name="theme-color" content="#FF7A46">
-<title>같이가멍 · 같이 갈 곳 (1단계 미리보기 v0.1)</title>
+<title>같이가멍 · 같이 갈 곳 (1단계 미리보기 v0.2)</title>
 <style>
 /* ---------- tokens ---------- */
 :root{
@@ -195,6 +195,12 @@ main{flex:1;min-width:0}
   transition:transform .16s ease, background .16s, box-shadow .16s;
 }
 .pin i{transform:rotate(-45deg);display:grid;place-items:center;color:#fff}
+/* 장소가 많은 권역은 핀을 작게 그려 겹침을 줄입니다(탭 영역은 ::after로 넓게 유지) */
+.pin.sm{width:12px;height:12px;margin:-6px 0 0 -6px;border-width:1.3px;box-shadow:0 1px 3px rgba(90,55,30,.25)}
+.pin.sm svg{width:7px;height:7px}
+.pin.xs{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-width:1px;box-shadow:0 1px 2px rgba(90,55,30,.2)}
+.pin.xs svg{width:5px;height:5px}
+.pin.sm:after,.pin.xs:after{content:"";position:absolute;inset:-6px;border-radius:50%}
 .pin:hover{transform:rotate(45deg) scale(1.12);z-index:8}
 .pin:focus-visible{outline:3px solid rgba(60,107,83,.5);outline-offset:3px}
 .pin.sel{
@@ -271,6 +277,11 @@ main{flex:1;min-width:0}
 .thumb[data-cat="식당"]{background:linear-gradient(150deg,#F0E2C8,#D9BC90)}
 .thumb[data-cat="숙소"]{background:linear-gradient(150deg,#E2ECE0,#BFD6C3)}
 .thumb[data-cat="여행"]{background:linear-gradient(150deg,#E5EDF3,#C3D5E1)}
+/* v0.2: 공공데이터 실제 사진 */
+.thumb.has-img{background:#EFE4D6}
+.thumb.has-img:after{display:none}
+.thumb.has-img svg{display:none}
+.thumb.has-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .card-main{flex:1;min-width:0;padding-right:26px}
 .card-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .card-name{
@@ -460,6 +471,14 @@ main{flex:1;min-width:0}
 .sheet-cover[data-cat="숙소"]{background:linear-gradient(140deg,#E4EEE2,#BCD3C0)}
 .sheet-cover[data-cat="여행"]{background:linear-gradient(140deg,#E7EEF4,#C4D5E2)}
 .sheet-cover .big-ico{color:rgba(90,60,35,.5)}
+/* v0.2: 상세 커버 실제 사진 */
+.sheet-cover.has-img{height:176px;background:#E9DCCB}
+.sheet-cover.has-img .big-ico{display:none}
+.sheet-cover.has-img img.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.sheet-cover .cover-credit{
+  position:absolute;bottom:7px;left:10px;font-size:9.5px;font-weight:700;
+  background:rgba(255,255,255,.85);color:#7A6553;padding:2px 6px;border-radius:5px;
+}
 .sheet-cover .photo-tag{
   position:absolute;bottom:7px;right:10px;font-size:9.5px;font-weight:700;
   background:rgba(255,255,255,.82);color:#7A6553;padding:2px 6px;border-radius:5px;
@@ -559,6 +578,7 @@ main{flex:1;min-width:0}
 .v-out{color:#A96A14}
 .v-ask{color:#8A7A6D}
 .v-no{color:#B7301F}
+.v-part{color:#A96A14}
 .verify-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;font-size:10.5px;color:var(--muted);letter-spacing:-.2px}
 .badge-unverified{background:var(--cream-deep);color:#8A7A6D;font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px}
 .badge-src{background:#E7EEF4;color:#3F6478;font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;flex:none}
@@ -873,9 +893,10 @@ body.is-admin .card-admin{display:flex !important}
       <span id="adminSideLabel">관리자 로그인</span>
     </button>
     <div class="side-foot">
-      미리보기 v0.1<br>
-      16곳은 한국문화정보원 공공데이터(기준일 표시), 나머지는 화면 확인용 샘플.<br>
-      관광공사 반려동물 동반여행 API는 서비스키 발급 후 연결.
+      미리보기 v0.2<br>
+      한국관광공사 <b>반려동물 동반여행 API</b>(KorPetTourService2) <span id="sfTour">163</span>곳 +<br>
+      한국문화정보원 <span id="sfCulture">15</span>곳 · 연동 기준일 <span id="sfDate">2026.12.17</span><br>
+      공공데이터는 ‘검증됨’이 아니라 ‘기준일’로 표시합니다.
     </div>
   </aside>
 
@@ -890,7 +911,7 @@ body.is-admin .card-admin{display:flex !important}
         </div>
       </div>
       <div class="spacer"></div>
-      <div class="pill live" style="font-size:10px">미리보기 v0.1</div>
+      <div class="pill live" style="font-size:10px">미리보기 v0.2</div>
       <button class="admin-entry js-admin" id="adminBtn" aria-label="관리자 로그인" title="관리자">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 8-7 9-4-1-7-4.6-7-9V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
       </button>
@@ -924,8 +945,10 @@ body.is-admin .card-admin{display:flex !important}
         <div class="chip-row region" id="regionChips" role="group" aria-label="지역 선택">
           <button class="chip" data-region="all" aria-pressed="true">전체 지역</button>
           <button class="chip" data-region="suncheon" aria-pressed="false">순천·여수</button>
-          <button class="chip" data-region="seoul" aria-pressed="false">서울 망원·연남</button>
-          <button class="chip" data-region="gapyeong" aria-pressed="false">가평·양평</button>
+          <button class="chip" data-region="seoul" aria-pressed="false">서울</button>
+          <button class="chip" data-region="gapyeong" aria-pressed="false">경기·가평</button>
+          <button class="chip" data-region="busan" aria-pressed="false">부산·경남</button>
+          <button class="chip" data-region="etc" aria-pressed="false">기타 전국</button>
         </div>
 
         <div class="chip-row" id="filterChips" role="group" aria-label="조건 필터">
@@ -1014,8 +1037,8 @@ body.is-admin .card-admin{display:flex !important}
               지역이나 필터를 바꿔서 다시 찾아보세요.
             </div>
             <p class="foot-note">
-              28곳 중 16곳은 공공데이터(한국문화정보원 · 기준일 2022.11.30 / 2025.03.24)에서 가져왔고,<br>
-              나머지는 화면 확인용 샘플입니다. 공공데이터는 ‘검증됨’이 아니라 ‘기준일’로 표시합니다.
+              전체 <b id="fnTotal">178</b>곳 모두 공공데이터입니다 — 한국관광공사 반려동물 동반여행 API(KorPetTourService2) <b id="fnTour">163</b>곳 +<br>
+              한국문화정보원 <b id="fnCulture">15</b>곳 · 연동 기준일 <b id="fnDate">2026.12.17</b>. 공공데이터는 ‘검증됨’이 아니라 ‘기준일’로 표시합니다.
             </p>
           </div>
       </section>
@@ -1278,7 +1301,7 @@ body.is-admin .card-admin{display:flex !important}
       </div>
       <div>
         <h2 id="dataTitle">공공데이터</h2>
-        <p>출처·기준일을 확인하고 다음 연결을 준비합니다</p>
+        <p>출처·기준일과 연동 상태를 확인합니다</p>
       </div>
       <button class="modal-x" data-close-modal aria-label="닫기">✕</button>
     </div>
@@ -1291,17 +1314,15 @@ body.is-admin .card-admin{display:flex !important}
     </div>
 
     <div class="src-card">
-      <div class="src-title">다음 단계 · 관광공사 반려동물 동반여행 API</div>
-      <div class="src-meta" style="margin-top:6px">
-        서비스키가 있어야 호출됩니다 (활용신청 무료 · 개발계정 1,000회/일)<br>
-        apis.data.go.kr/B551011/KorPetTourService2
+      <div class="src-title">연동 방식</div>
+      <div class="src-meta" id="srcHow" style="margin-top:6px">
+        apis.data.go.kr/B551011/KorPetTourService2 · areaBasedList2 + detailPetTour2 + detailIntro2<br>
+        인증키는 서버 수집 스크립트에서만 쓰고 앱·브라우저에는 저장하지 않습니다.<br>
+        앱에 담긴 목록은 마지막 수집 시점 기준입니다.
       </div>
-      <label class="lbl" for="tourKey">서비스키 (Encoding)</label>
-      <input class="txt" id="tourKey" placeholder="발급받은 서비스키를 붙여넣기" autocomplete="off">
-      <button class="btn btn-ghost" id="tourSave" style="margin-top:9px">키 저장</button>
-      <button class="btn btn-ghost" id="tourTest">연결 테스트</button>
-      <div class="err" id="tourErr" hidden></div>
-      <p class="note">키는 이 브라우저에만 저장됩니다. 브라우저에서 직접 호출하면 CORS로 막힐 수 있어 실제 서비스에서는 서버에서 호출합니다.</p>
+      <div class="src-meta" id="srcHow2" style="margin-top:6px"></div>
+      <a class="src-link" id="srcLink2" href="https://www.data.go.kr/data/15135102/openapi.do" target="_blank" rel="noopener">관광공사 API 활용신청 페이지</a>
+      <p class="note">목록을 다시 받으려면 작업 폴더에서 <b>python3 fetch-korpet.py --refresh</b> 를 실행합니다.</p>
     </div>
   </div>
 </div>
@@ -1323,9 +1344,9 @@ body.is-admin .card-admin{display:flex !important}
     <input class="txt" id="fName" placeholder="예) 카페 멍슬리 조례점">
     <div class="two">
       <div><label class="lbl" for="fCat">카테고리</label>
-        <select class="txt" id="fCat"><option>카페</option><option>식당</option><option>숙소</option><option>공원</option></select></div>
+        <select class="txt" id="fCat"><option>카페</option><option>식당</option><option>숙소</option><option>여행</option></select></div>
       <div><label class="lbl" for="fRegion">지역</label>
-        <select class="txt" id="fRegion"><option value="suncheon">순천·여수</option><option value="seoul">서울 망원·연남</option><option value="gapyeong">가평·양평</option></select></div>
+        <select class="txt" id="fRegion"><option value="suncheon">순천·여수</option><option value="seoul">서울</option><option value="gapyeong">경기·가평</option><option value="busan">부산·경남</option><option value="etc">기타 전국</option></select></div>
     </div>
     <label class="lbl" for="fAddr">주소</label>
     <input class="txt" id="fAddr" placeholder="예) 전남 순천시 조례동 1234-5">
@@ -1357,8 +1378,10 @@ body.is-admin .card-admin{display:flex !important}
 <script src="public-data.js"></script>
 <script>
 /* =========================================================
-   같이가멍 1단계 '같이 갈 곳' — 미리보기 v0.1
-   모든 데이터는 화면 확인용 샘플입니다.
+   같이가멍 1단계 '같이 갈 곳' — 미리보기 v0.2
+   장소 데이터는 전부 공공데이터 실데이터입니다.
+   · 한국관광공사 반려동물 동반여행 API(KorPetTourService2)
+   · 한국문화정보원 전국 반려동물 동반 가능 문화시설
    ========================================================= */
 const ICON = {
   카페:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a5 5 0 0 1-10 0V8Z"/><path d="M17 9h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M4 21h14"/></svg>',
@@ -1374,109 +1397,12 @@ const ICON_LG = {
 };
 const PAW = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="7" cy="9" r="2.4"/><circle cx="12" cy="6.4" r="2.4"/><circle cx="17" cy="9" r="2.4"/><path d="M12 11.6c2.6 0 5 2 5 4.4 0 1.7-1.4 2.6-3 2.4-1-.2-1.5-.4-2-.4s-1 .2-2 .4c-1.6.2-3-.7-3-2.4 0-2.4 2.4-4.4 5-4.4z"/></svg>';
 
-const BASE_PLACES = [
-  { id:'p1', name:'순천만 습지 산책길', cat:'여행', region:'suncheon', regionName:'순천·여수', area:'전남 순천시',
-    addr:'전남 순천시 순천만길 513', rating:4.7, reviews:214, verified:true, indoor:false, large:true,
-    tags:['목줄 필수','대형견 OK','야외 산책'], confirm:32, confirmAgo:'3일 전', cond:{small:'야외',large:'야외',yard:'없음'}, verify:{date:'2026.12.14', how:'전화 확인', by:'운영자'}, hours:'상시 개방 · 일몰 후 입장 제한',
-    rules:[{k:'ok',t:'리드줄(목줄) 착용 필수 · 2m 이내'},{k:'ok',t:'배변봉투 지참 필수 (입구 비치)'},{k:'ok',t:'갈대밭 데크는 안고 통행'}],
-    cautions:['주말 11~16시 데크가 좁아 마주오는 반려견과 엇갈리기 어려워요','여름 오후엔 모기가 많아요'],
-    revs:[{n:'일월이맘',d:'12.14',r:5,t:'갈대밭 쪽 데크가 좁아서 강아지 안고 지나갔어요. 그늘은 생각보다 적어요.'},
-          {n:'순천멍',d:'12.02',r:4,t:'입구 배변봉투함 있어요. 아침 일찍 가면 한적합니다.'}],
-    reports:[{id:'r1',n:'김멍주',d:'12.16',t:'동반 조건이 달라요',note:'갈대밭 데크 말고 바깥 산책로는 목줄 안 풀어도 된다고 안내받았어요.',status:'pending'}], mx:14, my:73 },
-  { id:'p2', name:'카페 멍슬리 조례점', cat:'카페', region:'suncheon', regionName:'순천·여수', area:'전남 순천시',
-    addr:'전남 순천시 조례동 1234-5', rating:4.8, reviews:96, verified:true, indoor:true, large:false,
-    tags:['실내동반','목줄 필수','소형견 위주'], confirm:18, confirmAgo:'6일 전', cond:{small:'실내·야외',large:'야외',yard:'없음'}, verify:{date:'2026.12.11', how:'방문 확인', by:'운영자'}, hours:'10:00 – 21:00 (월 휴무)',
-    rules:[{k:'ok',t:'실내 동반 가능 (카시트·방석 지참)'},{k:'ok',t:'목줄 착용 후 테이블 아래 대기'},{k:'warn',t:'대형견은 야외 테라스만 이용'}],
-    cautions:['주말 오후엔 자리가 없어요','단체석은 예약 손님 우선'],
-    revs:[{n:'보리누나',d:'12.11',r:5,t:'직원분이 물그릇 먼저 챙겨주세요. 소형견이면 편하게 앉아 있어요.'},
-          {n:'댕댕일기',d:'11.29',r:4,t:'테라스도 좋아요. 주차는 건물 뒤쪽 두 칸뿐입니다.'}],
-    mx:23, my:62 },
-  { id:'p3', name:'여수 돌산 도그비치', cat:'여행', region:'suncheon', regionName:'순천·여수', area:'전남 여수시',
-    addr:'전남 여수시 돌산읍 우두리', rating:4.5, reviews:173, verified:false, indoor:false, large:true,
-    tags:['대형견 OK','목줄 해제 구역','해변'], confirm:11, confirmAgo:'9일 전', cond:{small:'야외',large:'야외',yard:'없음'}, verify:null, hours:'상시 개방',
-    rules:[{k:'ok',t:'지정 구역(왼쪽 300m)에서만 목줄 해제 가능'},{k:'ok',t:'입수 전 물로 씻겨 주세요'},{k:'warn',t:'성수기 7~8월 시간제 운영'}],
-    cautions:['바람이 강한 날은 모래가 얼굴로 날려요','근처에 동물병원이 30분 거리입니다'],
-    revs:[{n:'여수짱가',d:'12.08',r:5,t:'넓어서 대형견 데리고 가기 좋아요. 씻는 곳도 있어요.'},
-          {n:'해피해',d:'11.24',r:4,t:'주말엔 사람이 꽤 많습니다. 평일 추천.'}],
-    mx:33, my:81 },
-  { id:'p4', name:'서면 보리밥 뜰', cat:'식당', region:'suncheon', regionName:'순천·여수', area:'전남 순천시',
-    addr:'전남 순천시 서면 학구리 78', rating:4.3, reviews:58, verified:false, indoor:false, large:false,
-    tags:['야외석 동반','목줄 필수','주차 편함'], confirm:6, confirmAgo:'12일 전', cond:{small:'야외',large:'문의',yard:'없음'}, verify:null, hours:'11:00 – 19:30 (화 휴무)',
-    rules:[{k:'ok',t:'야외 마당 자리만 동반 가능'},{k:'ok',t:'목줄 착용 후 마당 기둥에 묶어두기'},{k:'warn',t:'비 오는 날은 실내만 영업'}],
-    cautions:['마당에 닭이 있어요 — 사냥 본능 있는 강아지는 주의'],
-    revs:[{n:'보리밥러버',d:'12.05',r:4,t:'마당 자리 넓어서 좋아요. 음식도 깔끔합니다.'},
-          {n:'고양이집사',d:'11.19',r:4,t:'닭이 있어서 강아지가 흥분했어요. 참고하세요.'}],
-    mx:12, my:86 },
-  { id:'p5', name:'댕댕하우스 망원', cat:'카페', region:'seoul', regionName:'서울 망원·연남', area:'서울 마포구',
-    addr:'서울 마포구 망원동 412-7 2층', rating:4.9, reviews:341, verified:true, indoor:true, large:true,
-    tags:['실내동반','대형견 OK','층간 분리'], confirm:47, confirmAgo:'1일 전', cond:{small:'실내·야외',large:'실내·야외',yard:'있음'}, verify:{date:'2026.12.16', how:'방문 확인', by:'운영자'}, hours:'11:00 – 22:00',
-    rules:[{k:'ok',t:'실내 동반 가능 · 층별 소형/대형 분리'},{k:'ok',t:'3kg 이상은 2층(대형견존)으로'},{k:'ok',t:'주인만 들어가는 출입문 분리'}],
-    cautions:['주말 14~18시 대기 30분 이상','사진 촬영 금지 구역 있어요'],
-    revs:[{n:'망원동주민',d:'12.15',r:5,t:'대형견존이 따로 있어서 편해요. 물그릇도 계속 채워주세요.'},
-          {n:'콩이네',d:'12.09',r:5,t:'층 분리돼 있어 소형견 키우는 입장에서도 안심이에요.'}],
-    reports:[{id:'r2',n:'연남주민',d:'12.15',t:'주소·전화가 달라요',note:'2층에서 1층으로 이전했어요. 전화번호도 바뀐 것 같아요.',status:'pending'}], mx:61, my:31 },
-  { id:'p6', name:'연남 멍픽닉 브런치', cat:'식당', region:'seoul', regionName:'서울 망원·연남', area:'서울 마포구',
-    addr:'서울 마포구 연남동 239-14 1층', rating:4.6, reviews:167, verified:true, indoor:true, large:false,
-    tags:['실내동반','목줄 필수','브런치'], confirm:23, confirmAgo:'4일 전', cond:{small:'실내·야외',large:'문의',yard:'없음'}, verify:{date:'2026.12.13', how:'전화 확인', by:'운영자'}, hours:'09:00 – 17:00',
-    rules:[{k:'ok',t:'실내 동반 가능 (10kg 이하)'},{k:'ok',t:'테이블 위로 올라오면 안 돼요'},{k:'warn',t:'점심 12~13시는 붐벼요'}],
-    cautions:['데크 자리는 선착순'],
-    revs:[{n:'홍대멍',d:'12.13',r:5,t:'브런치 맛있고 강아지 물그릇 먼저 주세요. 재방문 의사 있어요.'},
-          {n:'라떼',d:'12.01',r:4,t:'의자가 조금 좁아서 중형견은 불편할 듯해요.'}],
-    mx:69, my:24 },
-  { id:'p7', name:'가평 숲속 펜션 도그빌', cat:'숙소', region:'gapyeong', regionName:'가평·양평', area:'경기 가평군',
-    addr:'경기 가평군 상면 수목원로 233', rating:4.8, reviews:122, verified:true, indoor:true, large:true,
-    tags:['실내동반','대형견 OK','마당 있음'], private:true, confirm:29, confirmAgo:'2일 전', cond:{small:'실내·야외',large:'실내·야외',yard:'있음'}, verify:{date:'2026.12.15', how:'전화 확인', by:'운영자'}, hours:'입실 15:00 · 퇴실 11:00',
-    rules:[{k:'ok',t:'객실 내 반려견 동반 가능 (최대 3마리)'},{k:'ok',t:'마당 목줄 해제 가능 (울타리 있음)'},{k:'warn',t:'1박당 2만원 반려견 추가 요금'}],
-    cautions:['수영장은 6~9월만 운영, 반려견 입수 금지','주변에 편의점이 10분 거리'],
-    revs:[{n:'숲속멍',d:'12.10',r:5,t:'마당이 넓고 울타리가 있어서 대형견도 안심이에요. 사장님이 친절하세요.'},
-          {n:'가평러버',d:'11.26',r:5,t:'객실 바닥이 미끄럽지 않아 좋았어요. 반려견 요금 별도인 점 참고.'}],
-    mx:67, my:67 },
-  { id:'p8', name:'양평 개울가 오토캠핑', cat:'숙소', region:'gapyeong', regionName:'가평·양평', area:'경기 양평군',
-    addr:'경기 양평군 서종면 개울길 45', rating:4.4, reviews:87, verified:false, indoor:false, large:true,
-    tags:['대형견 OK','사이트 넓음','개울 접근'], private:false, confirm:9, confirmAgo:'8일 전', cond:{small:'야외',large:'야외',yard:'없음'}, verify:null, hours:'입실 14:00 · 퇴실 12:00',
-    rules:[{k:'ok',t:'사이트 내 목줄 착용 (해제 불가)'},{k:'ok',t:'개울 물놀이 후 세척 필수'},{k:'warn',t:'반려견 동반 시 사이트 1면만 사용'}],
-    cautions:['밤 10시 이후 정숙','화장실은 공용, 온수는 22시까지'],
-    revs:[{n:'캠핑강아지',d:'12.06',r:4,t:'개울이 가까워서 여름엔 최고일 듯. 지금은 물이 차요.'},
-          {n:'아웃도어',d:'11.21',r:4,t:'사이트 간격이 넓어요. 전기 사용은 별도.'}],
-    mx:79, my:73 },
-  { id:'p9', name:'브런치 카페 오후세시', cat:'카페', region:'gapyeong', regionName:'가평·양평', area:'경기 가평군',
-    addr:'경기 가평군 청평면 호반로 88', rating:4.4, reviews:63, verified:false, indoor:true, large:false,
-    tags:['실내동반','정원 있음','목줄 필수'], confirm:5, confirmAgo:'15일 전', cond:{small:'실내·야외',large:'야외',yard:'있음'}, verify:null, hours:'10:00 – 20:00',
-    rules:[{k:'ok',t:'실내 동반 가능 (소형견)'},{k:'ok',t:'정원은 목줄 착용 후 이용'},{k:'warn',t:'대형견은 정원만'}],
-    cautions:['음료만 주문해도 자리 이용 가능'],
-    revs:[{n:'호수멍',d:'12.03',r:4,t:'정원이 예뻐요. 강아지가 쉬기 좋은 그늘이 있어요.'},
-          {n:'청평주민',d:'11.15',r:5,t:'커피도 맛있고 사장님이 강아지 좋아하세요.'}],
-    mx:87, my:60 },
-  { id:'p11', name:'여수 게장정식 강변점', cat:'식당', region:'suncheon', regionName:'순천·여수', area:'전남 여수시',
-    addr:'전남 여수시 하멜로 62 1층', rating:4.4, reviews:71, verified:false, indoor:false, large:false,
-    tags:['야외석 동반','목줄 필수','바다 뷰'], confirm:7, confirmAgo:'10일 전', cond:{small:'야외',large:'문의',yard:'없음'}, verify:null,
-    hours:'11:30 – 21:00 (월 휴무)',
-    rules:[{k:'ok',t:'테라스 자리만 동반 가능'},{k:'ok',t:'목줄 착용 후 테이블 옆 대기'},{k:'warn',t:'비 오는 날은 실내만 영업'}],
-    cautions:['테라스는 4테이블뿐이라 주말엔 대기가 길어요'],
-    revs:[{n:'여수주민',d:'12.07',r:5,t:'게장도 맛있고 테라스에서 바다 보면서 강아지랑 앉아 있기 좋아요.'},
-          {n:'보리엄마',d:'11.28',r:4,t:'테이블이 적어서 조금 기다렸어요.'}],
-    mx:0, my:0 },
-  { id:'p12', name:'가평 숯불 닭갈비 마당', cat:'식당', region:'gapyeong', regionName:'가평·양평', area:'경기 가평군',
-    addr:'경기 가평군 청평면 청평리 302-1', rating:4.2, reviews:44, verified:false, indoor:true, large:false,
-    tags:['실내동반','목줄 필수','주차 편함'], confirm:4, confirmAgo:'13일 전', cond:{small:'실내·야외',large:'문의',yard:'없음'}, verify:null,
-    hours:'11:00 – 22:00',
-    rules:[{k:'ok',t:'평일 실내 동반 가능 (소형견)'},{k:'ok',t:'주말은 마당 자리만'},{k:'warn',t:'불판 가까이 앉지 않도록 주의'}],
-    cautions:['주말 저녁은 웨이팅이 있어요','마당에 진드기 방지 산책로 안내판 있음'],
-    revs:[{n:'가평멍',d:'12.04',r:4,t:'마당이 넓어서 강아지가 편했어요. 주차도 쉬웠습니다.'},
-          {n:'청평댕댕',d:'11.20',r:4,t:'주말엔 마당만 된다고 미리 알려주시네요.'}],
-    mx:0, my:0 },
-  { id:'p10', name:'망원 한강 댕댕존', cat:'여행', region:'seoul', regionName:'서울 망원·연남', area:'서울 마포구',
-    addr:'서울 마포구 망원동 한강공원 망원지구', rating:4.6, reviews:402, verified:true, indoor:false, large:true,
-    tags:['대형견 OK','목줄 해제 구역','야간 조명'], confirm:61, confirmAgo:'오늘', cond:{small:'야외',large:'야외',yard:'있음'}, verify:{date:'2026.12.17', how:'방문 확인', by:'운영자'}, hours:'상시 개방',
-    rules:[{k:'ok',t:'댕댕존(울타리) 안에서만 목줄 해제'},{k:'ok',t:'야간 조명 있음 · 22시 이후 소등'},{k:'warn',t:'중형·대형견존은 최대 20마리 제한'}],
-    cautions:['비 온 뒤 바닥이 미끄러워요','입구 근처 자판기만 있어요'],
-    revs:[{n:'합정멍',d:'12.16',r:5,t:'오늘 저녁에 갔는데 사람 많았어요. 그래도 대형견존 넓어서 좋아요.'},
-          {n:'댕댕런',d:'12.12',r:4,t:'조명 있어서 늦게 가도 괜찮아요. 바닥은 미끄러워요.'}],
-    mx:77, my:34 }
-];
-const REGION_LABEL = { all:'전체 지역', suncheon:'순천·여수', seoul:'서울 망원·연남', gapyeong:'가평·양평' };
-const ZONE_BASE = { suncheon:[19,77], seoul:[70,28], gapyeong:[78,68] };
-const PLACE_KEY = 'gatiga_places_v1';
+/* v0.2: 화면 확인용 샘플은 모두 걷어냈습니다. 아래 공공데이터(관광공사 + 문화정보원)만 표시합니다. */
+const BASE_PLACES = [];
+const REGION_LABEL = { all:'전체 지역', suncheon:'순천·여수', seoul:'서울', gapyeong:'경기·가평', busan:'부산·경남', etc:'기타 전국' };
+const REGION_ORDER = ['suncheon','seoul','gapyeong','busan','etc'];
+const ZONE_BASE = { suncheon:[30,74], seoul:[60,26], gapyeong:[87,30], busan:[76,68], etc:[20,28] };
+const PLACE_KEY = 'gatiga_places_v2';
 
 /* 화면 확인용 미리보기 데이터. 관리자 수정은 이 브라우저에만 저장됩니다. */
 function cloneObj(o){ return JSON.parse(JSON.stringify(o)); }
@@ -1552,6 +1478,7 @@ function filtered(){
   } else {
     list.sort((a,b)=> (b.verified - a.verified)
       || dayKey(b).localeCompare(dayKey(a))
+      || (REGION_ORDER.indexOf(a.region) - REGION_ORDER.indexOf(b.region))
       || ((b.rating||0) - (a.rating||0))
       || ((b.reviews||0) - (a.reviews||0)));
   }
@@ -1566,7 +1493,7 @@ const FLAME = '<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"
 
 /* ---------- render ---------- */
 function cardHTML(p){
-  const tags = p.tags.map(t=>{
+  const tags = p.tags.slice(0,3).map(t=>{
     let cls = 'tag';
     if(t === '실내동반') cls += ' t-indoor';
     if(t === '대형견 OK') cls += ' t-large';
@@ -1579,7 +1506,7 @@ function cardHTML(p){
   const favOn = state.fav.has(p.id);
   return `
   <div class="card" role="button" tabindex="0" data-id="${p.id}" aria-label="${p.name} 상세 보기">
-    <div class="thumb" data-cat="${p.cat}">${ICON_LG[p.cat]}</div>
+    <div class="thumb${p.img ? ' has-img' : ''}" data-cat="${p.cat}">${p.img ? `<img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.closest('.thumb').classList.remove('has-img');this.remove()">` : ''}${ICON_LG[p.cat]}</div>
     <div class="card-main">
       <div class="card-top">
         <span class="card-name">${p.name}</span>${ver}${isHot(p)?`<span class="badge-hot">${FLAME}인기</span>`:''}
@@ -1591,7 +1518,7 @@ function cardHTML(p){
       <div class="card-tags">${tags}</div>
       <div class="card-foot">
         ${p.kind === 'public'
-          ? `<span class="ok">공공데이터</span><span>·</span><span>기준일 ${String(p.asof||'').replace(/-/g,'.')}</span>`
+          ? `<span class="ok">${p.src || '공공데이터'}</span><span>·</span><span>기준일 ${String(p.asof||'').replace(/-/g,'.') || '정보 없음'}</span>`
           : `<span class="ok">확인 ${p.confirm}명</span><span>·</span><span>${p.confirmAgo}${p.verify?' · '+p.verify.how:''}</span>`}
       </div>
     </div>
@@ -1608,24 +1535,29 @@ function cardHTML(p){
 
 /* 지역별 나선 배치: 장소가 늘어나도 핀이 겹치지 않게 */
 let PIN_POS = {};
+let PIN_SIZE = {};
 function layoutPins(){
   const zones = {
-    suncheon:{cx:27, cy:68, rx:22, ry:18},
-    seoul:{cx:69, cy:34, rx:18, ry:16},
-    gapyeong:{cx:81, cy:68, rx:16, ry:17}
+    etc:{cx:20, cy:31, rx:19, ry:21},
+    seoul:{cx:60, cy:29, rx:13, ry:11},
+    gapyeong:{cx:87, cy:34, rx:10, ry:9},
+    busan:{cx:76, cy:72, rx:13, ry:11},
+    suncheon:{cx:30, cy:77, rx:14, ry:10}
   };
   const groups = {};
   PLACES.forEach(p=>{ (groups[p.region] = groups[p.region] || []).push(p); });
   const pos = {};
+  PIN_SIZE = {};
   Object.keys(groups).forEach(rk=>{
     const z = zones[rk] || {cx:50, cy:50, rx:20, ry:16};
     const list = groups[rk], n = list.length;
+    PIN_SIZE[rk] = n >= 40 ? ' xs' : (n >= 12 ? ' sm' : '');
     list.forEach((p,i)=>{
       const ang = i * 2.399963 + 0.7;
       const f = n === 1 ? 0 : Math.sqrt((i + 0.55) / n);
       pos[p.id] = {
-        x: Math.max(5, Math.min(95, z.cx + Math.cos(ang) * z.rx * f)),
-        y: Math.max(7, Math.min(93, z.cy + Math.sin(ang) * z.ry * f))
+        x: Math.max(3, Math.min(97, z.cx + Math.cos(ang) * z.rx * f)),
+        y: Math.max(5, Math.min(94, z.cy + Math.sin(ang) * z.ry * f))
       };
     });
   });
@@ -1637,16 +1569,19 @@ function pinsHTML(list){
   return PLACES.map(p=>{
     const show = ids.has(p.id);
     const sel = state.sel === p.id ? ' sel' : '';
+    const size = (PIN_SIZE[p.region] || '');
     const c = PIN_POS[p.id] || {x:p.mx, y:p.my};
-    return `<button class="pin${sel}" data-pin="${p.id}" data-cat="${p.cat}" title="${p.name}"
+    return `<button class="pin${size}${sel}" data-pin="${p.id}" data-cat="${p.cat}" title="${p.name}"
       style="left:${c.x.toFixed(1)}%;top:${c.y.toFixed(1)}%;display:${show?'grid':'none'}" aria-label="${p.name} 지도에서 보기"><i>${PAW}</i></button>`;
   }).join('');
 }
 
 function zoneLabels(){
-  return `<div class="zone-label" style="left:16%;top:40%">순천·여수</div>
-          <div class="zone-label" style="left:69%;top:12%">서울 망원·연남</div>
-          <div class="zone-label" style="left:81%;top:44%">가평·양평</div>`;
+  return `<div class="zone-label" data-zone="etc" style="left:14%;top:5%">기타 전국</div>
+          <div class="zone-label" data-zone="seoul" style="left:57%;top:11%">서울</div>
+          <div class="zone-label" data-zone="gapyeong" style="left:84%;top:16%">경기·가평</div>
+          <div class="zone-label" data-zone="busan" style="left:74%;top:53%">부산·경남</div>
+          <div class="zone-label" data-zone="suncheon" style="left:27%;top:60%">순천·여수</div>`;
 }
 
 function render(){
@@ -1658,9 +1593,8 @@ function render(){
   $('#mapEmpty').hidden = list.length > 0;
   $('#pins').innerHTML = pinsHTML(list) + zoneLabels();
   // dim out-of-region zone labels
-  $$('#pins .zone-label').forEach((el,i)=>{
-    const zoneRegion = ['suncheon','seoul','gapyeong'][i];
-    el.classList.toggle('dim', state.region !== 'all' && state.region !== zoneRegion);
+  $$('#pins .zone-label').forEach(el=>{
+    el.classList.toggle('dim', state.region !== 'all' && state.region !== el.dataset.zone);
   });
   $('#mapRegion').textContent = REGION_LABEL[state.region];
   const ac = $('#areaCount');
@@ -1678,11 +1612,14 @@ function render(){
   }
 }
 
+/* 권역별 줌: translate는 scale 안쪽(먼저) 적용되므로 (50-cx)% 만큼 이동하면 그 권역이 화면 가운데로 온다 */
 const ZOOM = {
   all:null,
-  suncheon:{s:1.7, tx:30, ty:-25},
-  seoul:{s:1.6, tx:-20, ty:23},
-  gapyeong:{s:1.55, tx:-28, ty:-16}
+  suncheon:{s:1.85, tx:20, ty:-20},
+  seoul:{s:1.85, tx:-10, ty:20},
+  gapyeong:{s:1.6, tx:-18, ty:16},
+  busan:{s:1.6, tx:-18, ty:-18},
+  etc:{s:1.6, tx:18, ty:18}
 };
 function applyZoom(){
   const z = ZOOM[state.region];
@@ -1709,10 +1646,10 @@ function ruleList(arr, kind){
 
 function condClass(v){
   if(!v) return 'v-ask';
-  if(v === '불가') return 'v-no';
-  if(v === '문의' || v === '확인 전') return 'v-ask';
-  if(v === '야외') return 'v-out';
-  return 'v-ok';
+  if(v === '불가' || v === '소형견만') return 'v-no';
+  if(v === '문의' || v === '확인 전' || v === '중소형까지') return 'v-ask';
+  if(v === '야외' || v === '일부구역') return 'v-part';
+  return 'v-ok'; // 전구역 · 실내 · 실내·야외 · 있음 · 전 견종 · 대형견 OK
 }
 function reportsHTML(p){
   const all = p.reports || [];
@@ -1750,15 +1687,18 @@ function openDetail(id){
   const repBanner = p.repPhoto
     ? `<div class="rep-photo"><div class="rp-img" style="background-image:url('${p.repPhoto}')"></div>
          <div class="rp-cap"><b>${p.repPhotoBy || '방문자'}님의 강아지</b><span>대표 후기 사진 · 이 장소 맨 위에 노출 중</span></div></div>`
-    : `<div class="rep-photo empty"><div class="rp-img"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="7" cy="9" r="2.4"/><circle cx="12" cy="6.4" r="2.4"/><circle cx="17" cy="9" r="2.4"/><path d="M12 11.6c2.6 0 5 2 5 4.4 0 1.7-1.4 2.6-3 2.4-1-.2-1.5-.4-2-.4s-1 .2-2 .4c-1.6.2-3-.7-3-2.4 0-2.4 2.4-4.4 5-4.4z"/></svg></div>
-         <div class="rp-cap"><b>아직 대표 사진이 없어요</b><span>첫 후기 사진을 올리면 여기 맨 위에 내 강아지가 나와요</span></div></div>`;
+    : (p.img ? '' : `<div class="rep-photo empty"><div class="rp-img"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="7" cy="9" r="2.4"/><circle cx="12" cy="6.4" r="2.4"/><circle cx="17" cy="9" r="2.4"/><path d="M12 11.6c2.6 0 5 2 5 4.4 0 1.7-1.4 2.6-3 2.4-1-.2-1.5-.4-2-.4s-1 .2-2 .4c-1.6.2-3-.7-3-2.4 0-2.4 2.4-4.4 5-4.4z"/></svg></div>
+         <div class="rp-cap"><b>아직 대표 사진이 없어요</b><span>첫 후기 사진을 올리면 여기 맨 위에 내 강아지가 나와요</span></div></div>`);
   const stale = p.kind === 'public' && p.asof && (Date.now() - new Date(p.asof).getTime() > 365*864e5)
     ? `<div class="stale-note">⚠ 원본 기준일이 ${String(p.asof).replace(/-/g,'.')}이라 오래됐어요. 방문 전 전화로 동반 여부를 확인해 주세요.</div>` : '';
 
   $('#sheetScroll').innerHTML = `
-    <div class="sheet-cover" data-cat="${p.cat}">
+    <div class="sheet-cover${p.img ? ' has-img' : ''}" data-cat="${p.cat}">
+      ${p.img ? `<img class="cover-img" src="${p.img}" alt="${p.name} 사진" onerror="this.closest('.sheet-cover').classList.remove('has-img');this.remove()">` : ''}
       <div class="big-ico">${ICON_LG[p.cat]}</div>
-      <span class="photo-tag">사진은 2주차에 올라와요</span>
+      ${p.img
+        ? `<span class="cover-credit">사진 · ${p.src || '한국관광공사'}</span>`
+        : `<span class="photo-tag">${p.kind === 'public' ? '공공데이터에 사진 없음' : '사진은 2주차에 올라와요'}</span>`}
       <button class="sheet-close" id="sheetClose" aria-label="닫기">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
@@ -1869,7 +1809,9 @@ function openDetail(id){
           <button class="btn btn-ghost" id="owSend" style="border-color:var(--terra);color:var(--terra-dark)">요청 접수</button>
           <p class="note" style="margin-top:8px">미리보기라 실제 전송은 되지 않아요. 접수 흐름만 확인하는 화면입니다.</p>
         </div>
-        <div class="confirm-state">최근 확인 <b>${p.confirmAgo}</b> · 확인 <b>${cnt}명</b></div>
+        <div class="confirm-state">${p.kind === 'public'
+          ? `원본 기준일 <b>${String(p.asof||'').replace(/-/g,'.') || '정보 없음'}</b> · 확인 <b>${cnt}명</b>`
+          : `최근 확인 <b>${p.confirmAgo}</b> · 확인 <b>${cnt}명</b>`}</div>
       </div>
     </div>`;
 
@@ -2156,47 +2098,25 @@ $('#btnNewPlace').addEventListener('click', ()=> openPlaceForm(null));
 /* 공공데이터 패널 */
 function openDataPanel(){
   const m = PUBLIC_META || {};
-  const places = PLACES.filter(p=>p.kind === 'public').length;
-  $('#srcSummary').textContent = (m.source || '한국문화정보원') + ' · ' + (m.dataset || '전국 반려동물 동반 가능 문화시설');
-  $('#srcMeta').innerHTML =
-    '전체 ' + (m.rows ? m.rows.toLocaleString() : '70,650') + '행 중 ' + places + '곳을 3개 지역에서 추출<br>'
-    + '파일 배포 ' + (m.fileDate || '2025-03-24') + ' · 행마다 원본 기준일 표시 (2022-11-30 / 2025-03-24)<br>'
-    + '공공데이터는 ‘검증됨’이 아니라 ‘기준일’로 구분합니다';
+  const src = m.sources || [];
+  const c = (m.counts || {});
+  const bySource = c.bySource || {};
+  const lines = src.map(s=>{
+    const n = s.count != null ? s.count : (bySource[s.name] || 0);
+    const asof = s.asof ? ' · 연동 ' + s.asof : (s.fileDate ? ' · 배포 ' + s.fileDate : '');
+    return `${s.name} · ${s.dataset} — <b>${n}곳</b>${asof}<br><span style="color:#94837A">${s.note || ''}</span>`;
+  }).join('<br>');
+  $('#srcSummary').textContent = '전체 ' + (m.total || PLACES.length) + '곳 · 출처 ' + src.length + '곳';
+  $('#srcMeta').innerHTML = lines
+    + '<br>카테고리 ' + Object.entries(c.byCat || {}).map(([k,v])=>k+' '+v).join(' · ')
+    + '<br>사진(관광공사 제공) 있는 곳 ' + (c.withImage != null ? c.withImage : PLACES.filter(p=>p.img).length) + '곳'
+    + '<br>공공데이터는 ‘검증됨’이 아니라 ‘기준일’로 구분합니다';
   if(m.url) $('#srcLink').href = m.url;
-  $('#tourKey').value = (()=>{ try{ return localStorage.getItem('gatiga_tour_key') || ''; }catch(e){ return ''; } })();
-  $('#tourErr').hidden = true;
+  const how = $('#srcHow2');
+  if(how) how.innerHTML = '연동 기준일 ' + (m.syncedAt || '-') + ' · 수집 ' + (m.total || PLACES.length) + '곳';
   openModal($('#dataModal'));
 }
 $('#btnData').addEventListener('click', openDataPanel);
-
-$('#tourSave').addEventListener('click', ()=>{
-  const k = $('#tourKey').value.trim();
-  try{ localStorage.setItem('gatiga_tour_key', k); }catch(e){}
-  toast(k ? '서비스키를 저장했어요. 실제 호출은 서버에서 붙입니다.' : '키를 비웠어요.');
-});
-
-$('#tourTest').addEventListener('click', async ()=>{
-  const key = $('#tourKey').value.trim();
-  const box = $('#tourErr');
-  box.hidden = false;
-  if(!key){
-    box.textContent = '서비스키가 필요합니다. 공공데이터포털에서 활용신청 후 받은 키를 넣어 주세요.';
-    return;
-  }
-  box.textContent = '연결 확인 중…';
-  const url = 'https://apis.data.go.kr/B551011/KorPetTourService2/areaBasedList2'
-    + '?serviceKey=' + encodeURIComponent(key)
-    + '&numOfRows=1&pageNo=1&MobileOS=ETC&MobileApp=gatigameong&_type=json';
-  try{
-    const r = await fetch(url);
-    const t = await r.text();
-    let msg = t.slice(0, 160);
-    try{ const j = JSON.parse(t); msg = j.OpenAPI_ServiceResponse ? (j.OpenAPI_ServiceResponse.cmmMsgHeader.returnAuthMsg + ' (' + j.OpenAPI_ServiceResponse.cmmMsgHeader.returnReasonCode + ')') : (JSON.stringify(j).slice(0,140)); }catch(e){}
-    box.textContent = '응답 ' + r.status + ' · ' + msg;
-  }catch(e){
-    box.textContent = '브라우저에서 직접 호출은 막혔습니다(CORS/네트워크). 키가 맞아도 서버에서 호출해야 결과가 옵니다.';
-  }
-});
 
 $('#btnResetPlaces').addEventListener('click', e=>{
   const b = e.currentTarget;
@@ -2207,7 +2127,7 @@ $('#btnResetPlaces').addEventListener('click', e=>{
   }
   PLACES = cloneObj(BASE_PLACES).concat(cloneObj(PUBLIC_PLACES)); savePlaces();
   delete b.dataset.armed; b.classList.remove('armed'); b.textContent = '초기화';
-  closeDetail(); render(); toast('샘플 데이터로 되돌렸어요.');
+  closeDetail(); render(); toast('공공데이터 원본으로 되돌렸어요.');
 });
 
 function adminPlaceAction(id, act, btn){
@@ -2437,6 +2357,16 @@ document.addEventListener('keydown', e=>{ if(e.key === 'Escape'){ $$('.modal.on'
 })();
 
 /* init */
+/* v0.2: 출처·건수 표기를 실제 수집 결과(META)로 채운다 */
+(function fillSourceNumbers(){
+  const m = PUBLIC_META || {};
+  const by = (m.counts && m.counts.bySource) || {};
+  const date = String(m.syncedAt || '').replace(/-/g, '.');
+  const set = (sel, v)=>{ const el = $(sel); if(el && v != null && v !== '') el.textContent = v; };
+  set('#fnTotal', m.total); set('#fnTour', by['한국관광공사']); set('#fnCulture', by['한국문화정보원']); set('#fnDate', date);
+  set('#sfTour', by['한국관광공사']); set('#sfCulture', by['한국문화정보원']); set('#sfDate', date);
+})();
+
 syncFilterChips();
 syncRegionChips();
 render();
